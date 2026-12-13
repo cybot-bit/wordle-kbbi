@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wordle Edukasi</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        :root {
+            --bg: #121213; --txt: #ffffff; --bdr: #3a3a3c;
+            --ok: #538d4e; --mid: #b59f3b; --no: #3a3a3c; --key: #818384;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+        body {
+            background: var(--bg); color: var(--txt); display: flex;
+            flex-direction: column; align-items: center; justify-content: space-between;
+            height: 100vh; padding: 10px; user-select: none;
+        }
+        header {
+            width: 100%; max-width: 500px; display: flex;
+            justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--bdr); padding-bottom: 10px;
+        }
+        .btn-back {
+            border: 1px solid var(--bdr); color: var(--txt);
+            padding: 5px 12px; border-radius: 6px; font-size: 14px; text-decoration: none;
+        }
+        #board {
+            display: grid; grid-template-rows: repeat(6, 1fr);
+            gap: 5px; width: 280px; height: 336px; margin: auto 0;
+        }
+        .row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+        .tile {
+            border: 2px solid var(--bdr); display: flex; justify-content: center;
+            align-items: center; font-size: 26px; font-weight: bold;
+        }
+        .tile.filled { border-color: #565758; }
+        .tile.correct { background: var(--ok); border-color: var(--ok); }
+        .tile.present { background: var(--mid); border-color: var(--mid); }
+        .tile.absent { background: var(--no); border-color: var(--no); }
+        #keyboard { width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 6px; }
+        .kb-row { display: flex; justify-content: center; gap: 4px; }
+        .key {
+            background: var(--key); color: #fff; border: none; border-radius: 4px;
+            height: 48px; flex: 1; font-size: 14px; font-weight: bold; cursor: pointer;
+        }
+        .key.wide { flex: 1.5; font-size: 12px; }
+        .key.correct { background: var(--ok); }
+        .key.present { background: var(--mid); }
+        .key.absent { background: var(--no); }
+        #toast {
+            position: fixed; top: 60px; background: #fff; color: #000;
+            padding: 10px 20px; border-radius: 6px; font-weight: bold; display: none; z-index: 100;
+        }
+        #modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+            display: none; justify-content: center; align-items: center; z-index: 200;
+        }
+        .modal-box {
+            background: #1e1e20; padding: 24px; border-radius: 12px; text-align: center;
+            max-width: 340px; width: 90%; border: 1px solid var(--bdr);
+        }
+        .word-info { background: #2c2c2e; padding: 12px; border-radius: 8px; margin: 15px 0; font-size: 14px; }
+        .btn-act {
+            width: 100%; padding: 12px; margin-top: 8px; border: none;
+            border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 15px; color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="index.html" class="btn-back">⬅ Menu</a>
+        <h2>WORDLE</h2>
+        <div style="width: 60px;"></div>
+    </header>
+    <div id="toast"></div>
+    <div id="board"></div>
+    <div id="keyboard"></div>
+    <div id="modal">
+        <div class="modal-box">
+            <h2 id="m-title">Selesai!</h2>
+            <div class="word-info">
+                <strong id="m-word" style="font-size: 18px; color: #6aaa64;"></strong>
+                <p id="m-mean" style="margin-top: 6px; color: #ddd;"></p>
+            </div>
+            <button class="btn-act" style="background:#2481cc;" onclick="shareResult()">📤 Bagikan ke Telegram</button>
+            <button class="btn-act" style="background:#538d4e;" onclick="initGame()">🔄 Kata Berikutnya</button>
+        </div>
+    </div>
+    <script>
+        const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+        if (tg) tg.expand();
+
+        let wordList = ["SMART", "LOGIC", "PAKAR", "SYAIR"], targetWord = "";
+        let row = 0, col = 0, over = false, emojis = [];
+        let grid = Array(6).fill().map(() => Array(5).fill(''));
+        const keys = [
+            ['Q','W','E','R','T','Y','U','I','O','P'],
+            ['A','S','D','F','G','H','J','K','L'],
+            ['ENTER','Z','X','C','V','B','N','M','⌫']
+        ];
+
+        async function loadWords() {
+            try {
+                const res = await fetch('kata_wordle.json');
+                if (res.ok) wordList = await res.json();
+            } catch (e) {}
+            initGame();
+        }
+
+        function initGame() {
+            document.getElementById('modal').style.display = 'none';
+            row = 0; col = 0; over = false; emojis = [];
+            grid = Array(6).fill().map(() => Array(5).fill(''));
+            targetWord = wordList[Math.floor(Math.random() * wordList.length)].toUpperCase();
+
+            const b = document.getElementById('board'); b.innerHTML = '';
+            for (let r = 0; r < 6; r++) {
+                const d = document.createElement('div'); d.className = 'row';
+                for (let c = 0; c < 5; c++) {
+                    const t = document.createElement('div'); t.className = 'tile';
+                    t.id = `t-${r}-${c}`; d.appendChild(t);
+                }
+                b.appendChild(d);
+            }
+
+            const kb = document.getElementById('keyboard'); kb.innerHTML = '';
+            keys.forEach(rk => {
+                const d = document.createElement('div'); d.className = 'kb-row';
+                rk.forEach(k => {
+                    const btn = document.createElement('button');
+                    btn.className = 'key' + (k.length > 1 ? ' wide' : '');
+                    btn.textContent = k; btn.id = `k-${k}`;
+                    btn.onclick = () => inputKey(k);
+                    d.appendChild(btn);
+                });
+                kb.appendChild(d);
+            });
+        }
+
+        function inputKey(k) {
+            if (over) return;
+            if (k === '⌫' || k === 'BACKSPACE') {
+                if (col > 0) {
+                    col--; grid[row][col] = '';
+                    const t = document.getElementById(`t-${row}-${col}`);
+                    t.textContent = ''; t.classList.remove('filled');
+                }
+            } else if (k === 'ENTER') {
+                if (col < 5) return showToast("Harus 5 huruf!");
+                checkWord();
+            } else if (/^[A-Z]$/.test(k) && col < 5) {
+                grid[row][col] = k;
+                const t = document.getElementById(`t-${row}-${col}`);
+                t.textContent = k; t.classList.add('filled');
+                col++;
+            }
+        }
+
+        document.addEventListener('keydown', e => {
+            const k = e.key.toUpperCase();
+            if (k === 'BACKSPACE' || k === 'ENTER' || /^[A-Z]$/.test(k)) inputKey(k);
+        });
+
+        function checkWord() {
+            const guess = grid[row].join('');
+            let tArr = targetWord.split(''), gArr = guess.split('');
+            let res = Array(5).fill('absent'), rEmo = ['⬛','⬛','⬛','⬛','⬛'];
+
+            for (let i = 0; i < 5; i++) {
+                if (gArr[i] === tArr[i]) {
+                    res[i] = 'correct'; rEmo[i] = '🟩'; tArr[i] = null; gArr[i] = null;
+                }
+            }
+            for (let i = 0; i < 5; i++) {
+                if (gArr[i] && tArr.includes(gArr[i])) {
+                    res[i] = 'present'; rEmo[i] = '🟨'; tArr[tArr.indexOf(gArr[i])] = null;
+                }
+            }
+            emojis.push(rEmo.join(''));
+
+            for (let i = 0; i < 5; i++) {
+                document.getElementById(`t-${row}-${i}`).classList.add(res[i]);
+                const kbBtn = document.getElementById(`k-${grid[row][i]}`);
+                if (res[i] === 'correct') kbBtn.className = 'key correct';
+                else if (res[i] === 'present' && !kbBtn.className.includes('correct')) kbBtn.className = 'key present';
+                else if (res[i] === 'absent' && !kbBtn.className.includes('correct') && !kbBtn.className.includes('present')) kbBtn.className = 'key absent';
+            }
+
+            if (guess === targetWord || row === 5) {
+                over = true;
+                setTimeout(() => {
+                    document.getElementById('m-title').textContent = guess === targetWord ? "🎉 Tebakan Benar!" : "😢 Kesempatan Habis!";
+                    document.getElementById('m-word').textContent = targetWord;
+                    document.getElementById('m-mean').textContent = "Kata Rahasia";
+                    document.getElementById('modal').style.display = 'flex';
+                }, 400);
+            } else { row++; col = 0; }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg; t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 2000);
+        }
+
+        function shareResult() {
+            const user = tg?.initDataUnsafe?.user?.first_name || "Pemain";
+            const score = emojis[emojis.length - 1] === '🟩🟩🟩🟩🟩' ? `${emojis.length}/6` : 'X/6';
+            const txt = `🧩 Wordle KBBI (${score}) - ${user}\n\n${emojis.join('\n')}\n\nMain di Portal Belajar!`;
+            const base = "https://t." + "me/share/url?url=";
+            const shareUrl = base + encodeURIComponent(window.location.href) + "&text=" + encodeURIComponent(txt);
+            if (tg) tg.openTelegramLink(shareUrl);
+            else window.open(shareUrl, '_blank');
+        }
+
+        loadWords();
+    </script>
+</body>
+</html>
