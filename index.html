@@ -70,6 +70,14 @@
             width: 100%; padding: 12px; margin-top: 8px; border: none;
             border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 15px; color: #fff;
         }
+                .stats-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+            margin: 15px 0; text-align: center;
+        }
+        .stat-box { background: #2c2c2e; padding: 8px 4px; border-radius: 6px; }
+        .stat-num { font-size: 20px; font-weight: bold; color: #fff; }
+        .stat-lbl { font-size: 11px; color: #aaa; margin-top: 2px; }
+
     </style>
 </head>
 <body>
@@ -88,6 +96,13 @@
                 <strong id="m-word" style="font-size: 18px; color: #6aaa64;"></strong>
                 <p id="m-mean" style="margin-top: 6px; color: #ddd;"></p>
             </div>
+                        <div class="stats-grid">
+                <div class="stat-box"><div class="stat-num" id="st-play">0</div><div class="stat-lbl">Main</div></div>
+                <div class="stat-box"><div class="stat-num" id="st-win">0%</div><div class="stat-lbl">Menang</div></div>
+                <div class="stat-box"><div class="stat-num" id="st-cur">0</div><div class="stat-lbl">Streak</div></div>
+                <div class="stat-box"><div class="stat-num" id="st-max">0</div><div class="stat-lbl">Terbaik</div></div>
+            </div>
+
             <button class="btn-act" style="background:#2481cc;" onclick="shareResult()">📤 Bagikan ke Telegram</button>
             <button class="btn-act" style="background:#538d4e;" onclick="initGame()">🔄 Kata Berikutnya</button>
         </div>
@@ -209,13 +224,37 @@
 
             if (guess === targetWord || row === 5) {
                 over = true;
+                const isWin = (guess === targetWord);
+                const stats = updateStats(isWin);
+
                 setTimeout(() => {
-                    document.getElementById('m-title').textContent = guess === targetWord ? "🎉 Tebakan Benar!" : "😢 Kesempatan Habis!";
+                    document.getElementById('m-title').textContent = isWin ? "🎉 Tebakan Benar!" : "😢 Kesempatan Habis!";
                     document.getElementById('m-word').textContent = targetWord;
                     document.getElementById('m-mean').textContent = "Kata Rahasia";
+                    
+                    document.getElementById('st-play').textContent = stats.played;
+                    document.getElementById('st-win').textContent = Math.round((stats.wins / stats.played) * 100) + "%";
+                    document.getElementById('st-cur').textContent = stats.streak;
+                    document.getElementById('st-max').textContent = stats.maxStreak;
+
                     document.getElementById('modal').style.display = 'flex';
                 }, 400);
             } else { row++; col = 0; }
+
+        }
+
+        function updateStats(isWin) {
+            let s = JSON.parse(localStorage.getItem('wordle_stats')) || { played: 0, wins: 0, streak: 0, maxStreak: 0 };
+            s.played++;
+            if (isWin) {
+                s.wins++;
+                s.streak++;
+                if (s.streak > s.maxStreak) s.maxStreak = s.streak;
+            } else {
+                s.streak = 0;
+            }
+            localStorage.setItem('wordle_stats', JSON.stringify(s));
+            return s;
         }
 
 
