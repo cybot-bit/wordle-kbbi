@@ -75,7 +75,7 @@
 <body>
     <header>
         <button class="btn-back" style="background:none; cursor:pointer;" onclick="initGame()">🔄 Baru</button>
-        <h2>WORDLE-ID</h2>
+        <h2>WORDLE</h2>
         <div style="width: 60px;"></div>
     </header>
     <div id="toast"></div>
@@ -228,7 +228,7 @@
         function shareResult() {
             const user = tg?.initDataUnsafe?.user?.first_name || "Pemain";
             const score = emojis[emojis.length - 1] === '🟩🟩🟩🟩🟩' ? `${emojis.length}/6` : 'X/6';
-            const txt = `🧩 Wordle KBBI (${score}) - ${user}\n\n${emojis.join('\n')}\n\nMain di Portal Belajar!`;
+            const txt = `🧩 Wordle (${score}) - ${user}\n\n${emojis.join('\n')}\n\nMain di Portal Belajar!`;
             const base = "https://t." + "me/share/url?url=";
             const shareUrl = base + encodeURIComponent(window.location.href) + "&text=" + encodeURIComponent(txt);
             if (tg) tg.openTelegramLink(shareUrl);
