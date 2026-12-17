@@ -31,8 +31,13 @@
         }
         .row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
         .tile {
+            position: relative;
             border: 2px solid var(--bdr); display: flex; justify-content: center;
             align-items: center; font-size: 26px; font-weight: bold;
+        }
+        .badge {
+            position: absolute; top: 2px; right: 4px;
+            font-size: 11px; font-weight: bold; line-height: 1;
         }
         .tile.filled { border-color: #565758; }
         .tile.correct { background: var(--ok); border-color: var(--ok); }
@@ -167,6 +172,10 @@
             let tArr = targetWord.split(''), gArr = guess.split('');
             let res = Array(5).fill('absent'), rEmo = ['⬛','⬛','⬛','⬛','⬛'];
 
+            // Hitung total kemunculan tiap huruf di kata rahasia
+            let freq = {};
+            for (let ch of targetWord) freq[ch] = (freq[ch] || 0) + 1;
+
             for (let i = 0; i < 5; i++) {
                 if (gArr[i] === tArr[i]) {
                     res[i] = 'correct'; rEmo[i] = '🟩'; tArr[i] = null; gArr[i] = null;
@@ -180,8 +189,19 @@
             emojis.push(rEmo.join(''));
 
             for (let i = 0; i < 5; i++) {
-                document.getElementById(`t-${row}-${i}`).classList.add(res[i]);
-                const kbBtn = document.getElementById(`k-${grid[row][i]}`);
+                const tileEl = document.getElementById(`t-${row}-${i}`);
+                const ch = grid[row][i];
+                tileEl.classList.add(res[i]);
+
+                // Tambahkan angka kecil di pojok jika huruf cocok & muncul > 1 kali di kata rahasia
+                if ((res[i] === 'correct' || res[i] === 'present') && freq[ch] > 1) {
+                    const badge = document.createElement('span');
+                    badge.className = 'badge';
+                    badge.textContent = freq[ch];
+                    tileEl.appendChild(badge);
+                }
+
+                const kbBtn = document.getElementById(`k-${ch}`);
                 if (res[i] === 'correct') kbBtn.className = 'key correct';
                 else if (res[i] === 'present' && !kbBtn.className.includes('correct')) kbBtn.className = 'key present';
                 else if (res[i] === 'absent' && !kbBtn.className.includes('correct') && !kbBtn.className.includes('present')) kbBtn.className = 'key absent';
@@ -197,6 +217,7 @@
                 }, 400);
             } else { row++; col = 0; }
         }
+
 
         function showToast(msg) {
             const t = document.getElementById('toast');
