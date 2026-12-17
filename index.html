@@ -82,7 +82,7 @@
 </head>
 <body>
     <header>
-        <button class="btn-back" style="background:none; cursor:pointer;" onclick="initGame()">🔄 Baru</button>
+        <button class="btn-back" style="background:none; cursor:pointer;" onclick="initGame()">🔄 New</button>
         <h2>WORDLE</h2>
         <div style="width: 60px;"></div>
     </header>
@@ -97,14 +97,14 @@
                 <p id="m-mean" style="margin-top: 6px; color: #ddd;"></p>
             </div>
                         <div class="stats-grid">
-                <div class="stat-box"><div class="stat-num" id="st-play">0</div><div class="stat-lbl">Main</div></div>
-                <div class="stat-box"><div class="stat-num" id="st-win">0%</div><div class="stat-lbl">Menang</div></div>
+                <div class="stat-box"><div class="stat-num" id="st-play">0</div><div class="stat-lbl">Played</div></div>
+                <div class="stat-box"><div class="stat-num" id="st-win">0%</div><div class="stat-lbl">Win %</div></div>
                 <div class="stat-box"><div class="stat-num" id="st-cur">0</div><div class="stat-lbl">Streak</div></div>
-                <div class="stat-box"><div class="stat-num" id="st-max">0</div><div class="stat-lbl">Terbaik</div></div>
+                <div class="stat-box"><div class="stat-num" id="st-max">0</div><div class="stat-lbl">Max Streak</div></div>
             </div>
 
-            <button class="btn-act" style="background:#2481cc;" onclick="shareResult()">📤 Bagikan ke Telegram</button>
-            <button class="btn-act" style="background:#538d4e;" onclick="initGame()">🔄 Kata Berikutnya</button>
+            <button class="btn-act" style="background:#2481cc;" onclick="shareResult()">📤 Share to Telegram</button>
+            <button class="btn-act" style="background:#538d4e;" onclick="initGame()">🔄 Next Word</button>
         </div>
     </div>
     <script>
@@ -167,7 +167,7 @@
                     t.textContent = ''; t.classList.remove('filled');
                 }
             } else if (k === 'ENTER') {
-                if (col < 5) return showToast("Harus 5 huruf!");
+                if (col < 5) return showToast("Not enough letters!");
                 checkWord();
             } else if (/^[A-Z]$/.test(k) && col < 5) {
                 grid[row][col] = k;
@@ -228,9 +228,9 @@
                 const stats = updateStats(isWin);
 
                 setTimeout(() => {
-                    document.getElementById('m-title').textContent = isWin ? "🎉 Tebakan Benar!" : "😢 Kesempatan Habis!";
+                    document.getElementById('m-title').textContent = isWin ? "🎉 Splendid!" : "😢 Game Over!";
                     document.getElementById('m-word').textContent = targetWord;
-                    document.getElementById('m-mean').textContent = "Kata Rahasia";
+                    document.getElementById('m-mean').textContent = "Secret Word";
                     
                     document.getElementById('st-play').textContent = stats.played;
                     document.getElementById('st-win').textContent = Math.round((stats.wins / stats.played) * 100) + "%";
